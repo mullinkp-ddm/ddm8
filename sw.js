@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddm-v9.7-jobs';
+const CACHE_NAME = 'ddm-v9.7-calibrated-444';
 const ASSETS = [
   './',
   './index.html',
@@ -23,10 +23,10 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.url.includes('raw.githubusercontent.com') || event.request.url.includes('github.com')) {
-    event.respondWith(fetch(event.request));
-    return;
-  }
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== location.origin) return;
+
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
