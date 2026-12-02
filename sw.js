@@ -1,10 +1,5 @@
-const CACHE_NAME = 'ddm8-v9.1';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.svg'
-];
+const CACHE_NAME = 'ddm8-v9.2-noiseshield';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -23,9 +18,6 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.url.startsWith('http') && !event.request.url.includes(self.location.origin)) {
-    return;
-  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
