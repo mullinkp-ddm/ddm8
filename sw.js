@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddm8-v8.8';
+const CACHE_NAME = 'ddm8-v9.1';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,9 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.url.startsWith('http') && !event.request.url.includes(self.location.origin)) {
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
