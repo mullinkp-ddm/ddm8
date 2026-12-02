@@ -1,5 +1,10 @@
-const CACHE_NAME = 'ddm8-v9.2-noiseshield';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'ddm8-v9.4';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
