@@ -8,14 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>ДДМ-9.4 — Дрон Детектор Муллина</title>
+<title>ДДМ-9.7 — Акустический Детектор</title>
 <style>
   :root {
     --bg: #111111;
     --safe: #1b5e20;
     --danger: #b71c1c;
-    --warn: #e65100;
     --text: #ffffff;
   }
   body.cb {
@@ -43,13 +41,13 @@
   body.safe { background-color: var(--safe); }
   body.danger { background-color: var(--danger); }
 
-  /* Чёрный экран экономии заряда (OLED / AMOLED 120-144Hz) */
+  /* Ночной OLED-экран */
   body.sleep { background-color: #000000 !important; }
   body.sleep > *:not(#sleepCurtain) { opacity: 0; pointer-events: none; }
   #sleepCurtain {
     display: none; position: fixed; inset: 0; background: #000;
     z-index: 50; flex-direction: column; justify-content: space-between; align-items: center;
-    padding: 60px 20px;
+    padding: 60px 20px 44px;
     touch-action: none;
   }
   body.sleep #sleepCurtain { display: flex; }
@@ -57,8 +55,18 @@
     width: 10px; height: 10px; border-radius: 50%; background: #2e7d32;
     animation: breathe 3.5s infinite ease-in-out;
   }
-  .swipe-hint {
-    font-size: 13px; color: #444; letter-spacing: 0.5px; font-weight: 500;
+  .slide-track {
+    width: 240px; height: 48px; border-radius: 24px;
+    background: #141414; border: 1px solid #262626;
+    position: relative; display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .slide-text { font-size: 13px; color: #555; font-weight: 600; pointer-events: none; }
+  .slide-thumb {
+    width: 42px; height: 42px; border-radius: 50%; background: #333;
+    position: absolute; left: 3px; top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    color: #aaa; font-size: 16px;
   }
   @keyframes breathe { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
 
@@ -67,12 +75,12 @@
     width: 100%; padding: 14px 24px;
     display: flex; justify-content: space-between; align-items: center;
   }
-  .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.9; display: flex; align-items: center; gap: 8px; }
-  .bat-badge {
-    font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 10px;
-    background: rgba(255,255,255,0.12); color: #ccc; display: none;
+  .brand { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; opacity: 0.9; }
+  .header-actions { display: flex; gap: 10px; align-items: center; }
+  .bat-pill {
+    font-size: 12px; font-weight: 600; padding: 6px 10px;
+    border-radius: 14px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.8);
   }
-  .header-btns { display: flex; gap: 10px; }
   .gear-btn {
     background: rgba(255,255,255,0.12); border: none; color: #fff;
     width: 44px; height: 44px; border-radius: 50%; font-size: 20px;
@@ -84,40 +92,29 @@
     text-align: center; padding: 0 24px; width: 100%;
     display: flex; flex-direction: column; align-items: center;
   }
-  #title { font-size: clamp(32px, 8.5vw, 42px); font-weight: 800; letter-spacing: -0.5px; margin: 0; }
-  #subtitle { font-size: clamp(16px, 4.8vw, 20px); opacity: 0.9; margin-top: 8px; font-weight: 500; min-height: 26px; line-height: 1.35; }
-  #course {
-    margin-top: 12px; font-size: 15px; font-weight: 700;
-    padding: 6px 18px; border-radius: 20px; background: rgba(0,0,0,0.35);
+  #title { font-size: clamp(30px, 8.2vw, 40px); font-weight: 800; letter-spacing: -0.5px; margin: 0; }
+  #subtitle { font-size: clamp(15px, 4.5vw, 19px); opacity: 0.9; margin-top: 8px; font-weight: 500; min-height: 26px; line-height: 1.35; }
+  #portraitBadge {
+    margin-top: 12px; font-size: 14px; font-weight: 700;
+    padding: 6px 16px; border-radius: 20px; background: rgba(0,0,0,0.34);
     display: none;
   }
-
-  /* Индикатор захвата тона винта (Pitch Lock) */
-  .lock-wrap {
-    width: 100%; max-width: 280px; margin-top: 16px;
-    display: flex; flex-direction: column; gap: 6px;
-  }
-  .lock-labels {
-    display: flex; justify-content: space-between; font-size: 12px; opacity: 0.75; font-weight: 600;
-  }
-  .lock-bar-bg {
-    width: 100%; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.16);
-    overflow: hidden;
+  .lock-bar-wrap {
+    width: min(260px, 76vw); height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,0.14); margin-top: 14px; overflow: hidden;
   }
   .lock-bar-fill {
-    height: 100%; width: 0%; background: #ff9f0a;
+    height: 100%; width: 0%; background: #34c759;
     transition: width 0.08s linear, background-color 0.2s;
   }
-  body.danger .lock-bar-fill { background: #ffffff; }
-
   #micBadge {
-    margin-top: 12px; font-size: 13px; opacity: 0.7; font-weight: 500;
+    margin-top: 10px; font-size: 13px; opacity: 0.65; font-weight: 500;
   }
 
   /* Главная кнопка */
   .btn-wrap {
-    margin-bottom: clamp(26px, 6vh, 54px);
-    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    margin-bottom: clamp(26px, 6vh, 52px);
+    display: flex; flex-direction: column; align-items: center;
   }
   #powerBtn {
     width: clamp(185px, 50vw, 220px);
@@ -129,11 +126,11 @@
     font-size: 22px; font-weight: 700; letter-spacing: 1px;
     padding: 0 16px; line-height: 1.25;
     box-shadow: 0 14px 40px rgba(0,0,0,0.35), inset 0 0 0 3px rgba(255,255,255,0.55);
-    cursor: pointer; transition: transform 0.15s ease, background 0.2s;
+    cursor: pointer; transition: transform 0.12s ease, background 0.2s;
   }
-  #powerBtn:active { transform: scale(0.94); background: rgba(255,255,255,0.22); }
+  #powerBtn:active { transform: scale(0.94); }
   #powerBtn.need-perm {
-    background: rgba(255, 159, 10, 0.25);
+    background: rgba(255, 159, 10, 0.22);
     box-shadow: 0 14px 40px rgba(0,0,0,0.35), inset 0 0 0 3px #ff9f0a;
     font-size: 18px;
   }
@@ -146,7 +143,7 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .sheet-inner { max-width: 440px; margin: 0 auto; padding-bottom: 30px; }
+  .sheet-inner { max-width: 440px; margin: 0 auto; padding-bottom: 34px; }
   .sheet-head {
     display: flex; justify-content: space-between; align-items: center;
     margin-bottom: 18px;
@@ -157,15 +154,24 @@
     border-radius: 20px; font-size: 15px; font-weight: 700; cursor: pointer;
   }
 
+  .card {
+    background: #1c1c1e; padding: 16px; border-radius: 16px;
+    margin-bottom: 14px; font-size: 13px; line-height: 1.5; color: #bbb;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 5px 0;
+  }
+  .ok { color: #34c759; font-weight: 600; }
+  .warn { color: #ff9f0a; font-weight: 600; }
+
   .row {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 16px 0; border-bottom: 1px solid #262626; font-size: 16px; gap: 12px;
-    transition: opacity 0.2s;
+    padding: 15px 0; border-bottom: 1px solid #262626; font-size: 16px; gap: 12px;
   }
-  .row.disabled { opacity: 0.38; pointer-events: none; }
   .row-col {
     display: flex; flex-direction: column; gap: 10px;
-    padding: 16px 0; border-bottom: 1px solid #262626; font-size: 16px;
+    padding: 15px 0; border-bottom: 1px solid #262626; font-size: 16px;
   }
   .row small, .row-col small { display: block; font-size: 13px; color: #888; margin-top: 3px; }
 
@@ -195,82 +201,60 @@
     background: #3a3a3c; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4);
   }
 
-  .pill-group { display: flex; gap: 10px; margin-top: 2px; }
+  .pill-group { display: flex; gap: 8px; flex-wrap: wrap; }
   .pill {
-    flex: 1; padding: 14px 10px; border-radius: 14px; border: none;
-    background: #242424; color: #fff; font-size: 14px; font-weight: 600;
+    flex: 1; min-width: 130px; padding: 13px 12px; border-radius: 14px; border: none;
+    background: #242424; color: #fff; font-size: 13px; font-weight: 600;
     cursor: pointer; text-align: center;
   }
   .pill.blue { background: #0a84ff; }
-  .pill.green { background: #28a745; }
+  .pill.green { background: #248a3d; }
   .pill:active { opacity: 0.8; }
   .pill:disabled { opacity: 0.45; pointer-events: none; }
 
-  .perm-box {
-    background: #1c1c1e; padding: 16px; border-radius: 16px;
-    margin-bottom: 16px; font-size: 13px; line-height: 1.5; color: #bbb;
-  }
-  .perm-item {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 0;
-  }
-  .perm-ok { color: #34c759; font-weight: 600; }
-  .perm-no { color: #ff9f0a; font-weight: 600; }
-
   .log-list {
-    display: flex; flex-direction: column; gap: 8px; margin-top: 6px;
+    display: flex; flex-direction: column; gap: 8px; max-height: 180px; overflow-y: auto;
   }
   .log-item {
-    background: #1c1c1e; padding: 12px 14px; border-radius: 12px;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    font-size: 13px;
+    background: #1c1c1e; padding: 10px 12px; border-radius: 12px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 13px;
   }
-  .log-play {
-    background: #0a84ff; color: #fff; border: none; padding: 6px 12px;
-    border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+  .play-btn {
+    background: #0a84ff; color: #fff; border: none; border-radius: 10px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
 
   .colophon {
-    margin-top: 28px; text-align: center;
-    padding: 16px 10px 8px; border-top: 1px solid #222;
+    margin-top: 24px; text-align: center;
+    padding: 14px 10px 6px; border-top: 1px solid #222;
   }
-  .colophon-model { font-size: 13px; font-weight: 600; color: #666; letter-spacing: 0.5px; margin-bottom: 4px; }
-  .colophon-author { font-size: 14px; font-weight: 500; color: #999; }
+  .colophon-model { font-size: 12px; font-weight: 600; color: #666; letter-spacing: 0.5px; }
 </style>
 </head>
 <body>
 
 <div id="sleepCurtain">
   <div class="dot"></div>
-  <div class="swipe-hint">Смахните вверх или коснитесь дважды</div>
+  <div class="slide-track" id="slideTrack">
+    <div class="slide-thumb" id="slideThumb">›</div>
+    <div class="slide-text">Сдвиньте для выхода</div>
+  </div>
 </div>
 
 <header>
-  <div class="brand">
-    <span>ДДМ-9.4</span>
-    <span class="bat-badge" id="batBadge">100%</span>
-  </div>
-  <div class="header-btns">
-    <button class="gear-btn" id="sleepBtn" aria-label="Ночной режим">🌙</button>
+  <div class="brand">ДДМ-9.7</div>
+  <div class="header-actions">
+    <span class="bat-pill" id="batPill">АКБ --%</span>
+    <button class="gear-btn" id="sleepBtn" aria-label="Ночной экран">🌙</button>
     <button class="gear-btn" id="openSheet" aria-label="Настройки">⚙</button>
   </div>
 </header>
 
 <main>
   <h1 id="title">Готов</h1>
-  <div id="subtitle">Pure-Rotor Lock • Нажмите старт</div>
-  <div id="course"></div>
-
-  <div class="lock-wrap">
-    <div class="lock-labels">
-      <span id="lockLabel">Захват тона винта</span>
-      <span id="lockPct">0%</span>
-    </div>
-    <div class="lock-bar-bg">
-      <div class="lock-bar-fill" id="lockFill"></div>
-    </div>
-  </div>
-
+  <div id="subtitle">Нажмите старт</div>
+  <div id="portraitBadge"></div>
+  <div class="lock-bar-wrap"><div class="lock-bar-fill" id="lockFill"></div></div>
   <div id="micBadge">Микрофон: Проверка...</div>
 </main>
 
@@ -281,55 +265,78 @@
 <div id="sheet">
   <div class="sheet-inner">
     <div class="sheet-head">
-      <h2>Настройки ДДМ-9.4</h2>
+      <h2>ДДМ-9.7</h2>
       <button class="done-btn" id="closeSheet">Готово</button>
     </div>
 
-    <div class="perm-box">
-      <div class="perm-item">
+    <div class="card">
+      <div class="stat-row">
         <span>Доступ к микрофону</span>
-        <span id="permMicState" class="perm-no">Ожидание</span>
+        <span id="permMicState" class="warn">Требуется запрос</span>
       </div>
-      <div class="perm-item">
-        <span>Ядро фильтрации</span>
-        <span class="perm-ok">Pure-Rotor Lock (1.4с)</span>
+      <div class="stat-row">
+        <span>Портретов БПЛА в базе</span>
+        <span id="droneDbCount" class="ok">6 эталонов</span>
       </div>
-      <div class="perm-item">
-        <span>Опыт ИИ (обучено циклов)</span>
-        <span id="aiExpState" class="perm-ok">3 476</span>
+      <div class="stat-row">
+        <span>Портретов помех в базе</span>
+        <span id="noiseDbCount" class="ok">5 эталонов</span>
       </div>
-      <button class="pill blue" id="reqPermBtn" style="width:100%; margin-top:10px;">Запросить доступ к микрофону</button>
+      <div class="stat-row">
+        <span>Окно подтверждения портрета</span>
+        <span class="ok">2.6 сек</span>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="pill blue" style="width:100%;" id="reqPermBtn">Запросить доступ к микрофону</button>
+      </div>
     </div>
 
     <div class="row-col">
-      <span>Режим среды (Порог захвата)</span>
-      <div class="segmented" id="sensSeg">
-        <button class="seg-btn" data-val="58">Ветер / Улица</button>
-        <button class="seg-btn active" data-val="72">Стандарт</button>
-        <button class="seg-btn" data-val="84">Тишина</button>
+      <div>
+        Библиотека акустических портретов
+        <small>Извлечение 24-мерных тембральных векторов из аудиодатасетов</small>
       </div>
+      <div class="pill-group">
+        <button class="pill green" id="cloudTrainBtn">Обучить на DroneAudioDataset / ESC-50</button>
+      </div>
+      <div class="pill-group">
+        <button class="pill" id="loadDroneFilesBtn">+ Файлы ДРОНОВ (.wav/.mp3)</button>
+        <button class="pill" id="loadNoiseFilesBtn">+ Файлы ПОМЕХ (.wav/.mp3)</button>
+      </div>
+      <input type="file" id="droneFileInput" accept="audio/*" multiple hidden>
+      <input type="file" id="noiseFileInput" accept="audio/*" multiple hidden>
+      <div id="trainStatus" style="font-size:13px; color:#34c759; min-height:18px;"></div>
+    </div>
+
+    <div class="row-col">
+      <span>Порог косинусного сходства портрета</span>
+      <div class="segmented" id="simSeg">
+        <button class="seg-btn" data-val="0.78">78% (Дальний)</button>
+        <button class="seg-btn active" data-val="0.82">82% (Баланс)</button>
+        <button class="seg-btn" data-val="0.87">87% (Строгий)</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        Непрерывная адаптация фона
+        <small>Подстройка шумового порога на устройстве</small>
+      </div>
+      <input type="checkbox" id="autoLearnToggle" checked>
     </div>
 
     <div class="row">
       <div>
         Скрытый режим (Без звука)
-        <small>Только вибрация и визуальная индикация</small>
+        <small>Только вибрация и автопробуждение экрана</small>
       </div>
       <input type="checkbox" id="silentToggle" class="silent-switch">
     </div>
 
-    <div class="row" id="soundRow">
-      <div>
-        Звуковой сигнал тревоги
-        <small>Тональный сигнал при подтверждении винта</small>
-      </div>
-      <input type="checkbox" id="soundToggle" checked>
-    </div>
-
     <div class="row">
       <div>
-        Вибрация при тревоге
-        <small>Виброотклик при захвате цели</small>
+        Вибрация при захвате портрета
+        <small>Тактильный сигнал тревоги</small>
       </div>
       <input type="checkbox" id="vibToggle" checked>
     </div>
@@ -337,45 +344,23 @@
     <div class="row">
       <div>
         Режим для дальтоников
-        <small>Синий (спокойно) / Оранжевый (тревога)</small>
+        <small>Синий (штатно) / Оранжевый (тревога)</small>
       </div>
       <input type="checkbox" id="cbToggle">
     </div>
 
     <div class="row-col">
-      <div>
-        Обучение ИИ на аудиофайлах
-        <small>Загрузите записи дронов или шумов с телефона для дообучения весов</small>
-      </div>
-      <div class="pill-group">
-        <button class="pill green" id="trainDroneBtn">+ Звуки дронов</button>
-        <button class="pill" id="trainNoiseBtn">+ Звуки шумов</button>
-      </div>
-      <input type="file" id="audioFileInput" accept="audio/*" multiple style="display:none;">
-      <div id="trainMsg" style="font-size:13px; color:#34c759; min-height:18px;"></div>
-    </div>
-
-    <div class="row-col">
-      <span>Проверка и управление</span>
-      <div class="pill-group">
-        <button class="pill" id="testAlertBtn">Тест тревоги</button>
-        <button class="pill" id="recalBtn">Калибровка (3.5с)</button>
-      </div>
-    </div>
-
-    <div class="row-col" style="border-bottom:none;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span>Журнал обнаружений (записи 5с)</span>
-        <button id="clearLogsBtn" style="background:none; border:none; color:#888; font-size:13px; cursor:pointer;">Очистить</button>
+        <span>Журнал обнаружений (5 сек)</span>
+        <button class="pill" style="flex:0; padding:6px 12px; font-size:12px;" id="resetDbBtn">Сброс базы</button>
       </div>
       <div class="log-list" id="logList">
-        <div style="font-size:13px; color:#666;">Срабатываний пока не зафиксировано</div>
+        <div style="font-size:13px; color:#666;">Записей пока нет</div>
       </div>
     </div>
 
     <div class="colophon">
-      <div class="colophon-model">МОДЕЛЬ ДДМ-9.4 • PURE-ROTOR LOCK</div>
-      <div class="colophon-author">Дрон Детектор Муллина</div>
+      <div class="colophon-model">ДДМ-9.7 • ACOUSTIC PORTRAIT ENGINE (24D COSINE)</div>
     </div>
   </div>
 </div>
@@ -386,34 +371,113 @@
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  const LOCK_SECONDS = 2.6;
   const body = document.body;
   const titleEl = document.getElementById('title');
   const subtitleEl = document.getElementById('subtitle');
-  const courseEl = document.getElementById('course');
+  const portraitBadgeEl = document.getElementById('portraitBadge');
+  const lockFillEl = document.getElementById('lockFill');
   const micBadgeEl = document.getElementById('micBadge');
   const powerBtn = document.getElementById('powerBtn');
   const sheet = document.getElementById('sheet');
-  const sleepCurtain = document.getElementById('sleepCurtain');
-  const lockFill = document.getElementById('lockFill');
-  const lockPct = document.getElementById('lockPct');
-  const lockLabel = document.getElementById('lockLabel');
   const permMicState = document.getElementById('permMicState');
-  const aiExpState = document.getElementById('aiExpState');
-  const trainMsg = document.getElementById('trainMsg');
-  const logList = document.getElementById('logList');
+  const trainStatus = document.getElementById('trainStatus');
+
+  // Нормализация 24-мерного акустического вектора
+  function normalizeVec(v) {
+    let norm = 0;
+    for (let i = 0; i < v.length; i++) norm += v[i] * v[i];
+    norm = Math.sqrt(norm) || 1;
+    return v.map(x => Number((x / norm).toFixed(4)));
+  }
+
+  function cosineSimilarity(a, b) {
+    let dot = 0;
+    const len = Math.min(a.length, b.length);
+    for (let i = 0; i < len; i++) dot += a[i] * b[i];
+    return dot;
+  }
+
+  // Эталонная библиотека 24D-портретов БПЛА (16 лог-полос + 3 гармоники + 5 тембральных признаков)
+  const DEFAULT_DRONE_PORTRAITS = [
+    {
+      name: 'FPV 3–5" (Высокооборотный)',
+      vec: normalizeVec([0.05,0.06,0.08,0.12,0.18,0.28,0.45,0.68,0.85,0.92,0.76,0.58,0.42,0.28,0.15,0.08, 0.82,0.64,0.41, 0.72,0.85,0.18,0.62,0.78])
+    },
+    {
+      name: 'FPV 7–10" (Тяжёлый)',
+      vec: normalizeVec([0.12,0.18,0.28,0.46,0.72,0.88,0.79,0.62,0.48,0.35,0.24,0.16,0.10,0.06,0.04,0.02, 0.88,0.71,0.52, 0.54,0.68,0.15,0.74,0.81])
+    },
+    {
+      name: 'Разведывательный (Mavic / Autel)',
+      vec: normalizeVec([0.10,0.18,0.36,0.68,0.89,0.74,0.58,0.44,0.32,0.22,0.14,0.09,0.05,0.03,0.02,0.01, 0.91,0.76,0.48, 0.45,0.58,0.12,0.85,0.88])
+    },
+    {
+      name: 'Гексакоптер («Баба-Яга»)',
+      vec: normalizeVec([0.48,0.86,0.92,0.75,0.58,0.42,0.28,0.18,0.11,0.07,0.04,0.02,0.01,0.01,0.00,0.00, 0.94,0.82,0.65, 0.26,0.38,0.10,0.88,0.92])
+    },
+    {
+      name: 'Крыло (ДВС / Поршневой)',
+      vec: normalizeVec([0.55,0.91,0.84,0.66,0.49,0.36,0.24,0.15,0.09,0.05,0.03,0.02,0.01,0.01,0.00,0.00, 0.89,0.79,0.61, 0.24,0.35,0.14,0.82,0.85])
+    },
+    {
+      name: 'Крыло (Электровинт)',
+      vec: normalizeVec([0.14,0.26,0.52,0.84,0.90,0.69,0.51,0.36,0.24,0.16,0.10,0.06,0.03,0.02,0.01,0.01, 0.92,0.74,0.45, 0.41,0.54,0.09,0.91,0.76])
+    }
+  ];
+
+  // Эталонная библиотека 24D-портретов помех (отсекаются детектором)
+  const DEFAULT_NOISE_PORTRAITS = [
+    {
+      name: 'Ветер / Турбулентность',
+      vec: normalizeVec([0.92,0.85,0.72,0.58,0.45,0.36,0.29,0.24,0.20,0.17,0.15,0.13,0.11,0.10,0.09,0.08, 0.12,0.08,0.05, 0.28,0.42,0.84,0.35,0.15])
+    },
+    {
+      name: 'Человеческая речь',
+      vec: normalizeVec([0.15,0.32,0.58,0.74,0.65,0.48,0.42,0.38,0.44,0.52,0.46,0.35,0.28,0.22,0.16,0.10, 0.34,0.18,0.09, 0.56,0.74,0.48,0.18,0.22])
+    },
+    {
+      name: 'Автотранспорт / Гул',
+      vec: normalizeVec([0.84,0.88,0.76,0.54,0.35,0.22,0.14,0.09,0.06,0.04,0.03,0.02,0.01,0.01,0.01,0.00, 0.22,0.14,0.08, 0.21,0.31,0.68,0.55,0.20])
+    },
+    {
+      name: 'Шаги / Стук / Импульсы',
+      vec: normalizeVec([0.65,0.62,0.58,0.55,0.52,0.49,0.46,0.44,0.41,0.38,0.35,0.32,0.28,0.24,0.20,0.16, 0.10,0.06,0.04, 0.48,0.69,0.89,0.08,0.10])
+    },
+    {
+      name: 'Шелест / Дождь / ВЧ-шум',
+      vec: normalizeVec([0.12,0.14,0.16,0.19,0.22,0.26,0.32,0.39,0.48,0.58,0.68,0.76,0.82,0.85,0.80,0.72, 0.08,0.05,0.03, 0.81,0.92,0.91,0.40,0.12])
+    }
+  ];
+
+  // Загрузка или инициализация библиотеки портретов в памяти устройства
+  function loadPortraits(key, defaults) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaults));
+  }
+
+  let dronePortraits = loadPortraits('ddm_drone_portraits_v97', DEFAULT_DRONE_PORTRAITS);
+  let noisePortraits = loadPortraits('ddm_noise_portraits_v97', DEFAULT_NOISE_PORTRAITS);
+
+  function savePortraits() {
+    localStorage.setItem('ddm_drone_portraits_v97', JSON.stringify(dronePortraits));
+    localStorage.setItem('ddm_noise_portraits_v97', JSON.stringify(noisePortraits));
+    document.getElementById('droneDbCount').textContent = `${dronePortraits.length} эталонов`;
+    document.getElementById('noiseDbCount').textContent = `${noisePortraits.length} эталонов`;
+  }
 
   const state = {
     running: false,
     calibrating: false,
-    sensitivity: Number(localStorage.getItem('ddm94_sens')) || 72,
-    silent: localStorage.getItem('ddm94_silent') === 'true',
-    sound: localStorage.getItem('ddm94_sound') !== 'false',
-    vib: localStorage.getItem('ddm94_vib') !== 'false',
-    cb: localStorage.getItem('ddm94_cb') === 'true',
-    cycles: Number(localStorage.getItem('ddm94_cycles')) || 3476,
-    noiseFloor: 24,
-    harmonicBoost: Number(localStorage.getItem('ddm94_hboost')) || 1.0,
-    noiseVetoWeight: Number(localStorage.getItem('ddm94_nveto')) || 1.0
+    simThreshold: Number(localStorage.getItem('ddm_sim_thresh')) || 0.82,
+    autoLearn: localStorage.getItem('ddm_autolearn') !== 'false',
+    silent: localStorage.getItem('ddm_silent') === 'true',
+    vib: localStorage.getItem('ddm_vib') !== 'false',
+    cb: localStorage.getItem('ddm_cb') === 'true',
+    noiseFloor: 18
   };
 
   let audioCtx = null;
@@ -421,71 +485,138 @@
   let micStream = null;
   let rafId = null;
   let wakeLock = null;
+  let lockStartTime = 0;
+  let lockedClassName = '';
+  let lastAlarmTime = 0;
+  let prevSpectrum = null;
   let mediaRecorder = null;
   let isRecordingClip = false;
 
-  // Переменные трекера стабильности тона (Pure-Rotor Lock)
-  let trackedFreq = 0;
-  let lockScore = 0; // от 0 до 100 (требуется >= 100 за ~1.4 сек)
-  let prevEnergy = 0;
-  let modulationEvents = 0;
-  let alarmCooldown = 0;
-  let lastTapTime = 0;
-  let touchStartY = 0;
-  let trainMode = 'drone';
+  // Извлечение 24-мерного акустического портрета из спектра БПФ
+  function extractAcousticPortrait(freqData, sampleRate, fftSize) {
+    const binSize = sampleRate / fftSize;
+    // 16 логарифмически распределённых полос от 60 Гц до 3600 Гц
+    const bandEdges = [60, 90, 130, 180, 240, 320, 420, 550, 720, 940, 1220, 1580, 2000, 2500, 3000, 3600, 4200];
+    const bands = new Array(16).fill(0);
 
-  function initUI() {
-    if (state.cb) body.classList.add('cb');
-    document.getElementById('cbToggle').checked = state.cb;
-    document.getElementById('silentToggle').checked = state.silent;
-    document.getElementById('soundToggle').checked = state.sound;
-    document.getElementById('vibToggle').checked = state.vib;
-    document.getElementById('soundRow').classList.toggle('disabled', state.silent);
-    aiExpState.textContent = state.cycles.toLocaleString('ru-RU');
+    let peakVal = 0;
+    let peakBin = 1;
+    let weightedFreqSum = 0;
+    let totalEnergy = 0;
+    let logSum = 0;
+    let binCount = 0;
+    let fluxSum = 0;
 
-    document.querySelectorAll('#sensSeg .seg-btn').forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.val) === state.sensitivity);
-    });
+    const minBin = Math.max(1, Math.floor(60 / binSize));
+    const maxBin = Math.min(freqData.length - 1, Math.floor(4200 / binSize));
 
-    checkMicPermission();
-    initBatteryMonitor();
+    for (let i = minBin; i <= maxBin; i++) {
+      const val = freqData[i] / 255;
+      const freq = i * binSize;
+      totalEnergy += val;
+      weightedFreqSum += freq * val;
+      logSum += Math.log(val + 1e-6);
+      binCount++;
+
+      if (val > peakVal) {
+        peakVal = val;
+        peakBin = i;
+      }
+      if (prevSpectrum && prevSpectrum[i] !== undefined) {
+        const diff = val - prevSpectrum[i];
+        if (diff > 0) fluxSum += diff;
+      }
+    }
+
+    // Копируем текущий спектр для расчёта потока (Spectral Flux)
+    if (!prevSpectrum || prevSpectrum.length !== freqData.length) {
+      prevSpectrum = new Float32Array(freqData.length);
+    }
+    for (let i = minBin; i <= maxBin; i++) prevSpectrum[i] = freqData[i] / 255;
+
+    if (totalEnergy < 0.05) return null;
+
+    for (let b = 0; b < 16; b++) {
+      const sBin = Math.max(1, Math.floor(bandEdges[b] / binSize));
+      const eBin = Math.min(freqData.length - 1, Math.floor(bandEdges[b + 1] / binSize));
+      let sum = 0;
+      let cnt = 0;
+      for (let k = sBin; k <= eBin; k++) {
+        sum += freqData[k] / 255;
+        cnt++;
+      }
+      bands[b] = cnt > 0 ? sum / cnt : 0;
+    }
+
+    // Отношение гармоник (2f0, 3f0, 4f0 к основному тону f0)
+    const getHarmonicRatio = (mult) => {
+      const targetBin = Math.round(peakBin * mult);
+      if (targetBin >= freqData.length - 1) return 0;
+      const localMax = Math.max(freqData[targetBin - 1], freqData[targetBin], freqData[targetBin + 1]) / 255;
+      return Math.min(1, localMax / (peakVal + 1e-5));
+    };
+
+    const h2 = getHarmonicRatio(2);
+    const h3 = getHarmonicRatio(3);
+    const h4 = getHarmonicRatio(4);
+
+    // 5 тембральных и динамических характеристик
+    const centroid = Math.min(1, (weightedFreqSum / (totalEnergy + 1e-5)) / 3500);
+    const rolloff = Math.min(1, (peakBin * binSize) / 2500);
+    const geoMean = Math.exp(logSum / Math.max(1, binCount));
+    const arithMean = totalEnergy / Math.max(1, binCount);
+    const flatness = Math.min(1, geoMean / (arithMean + 1e-5));
+    const stability = Math.max(0, 1 - Math.min(1, fluxSum / (totalEnergy * 0.5 + 1e-5)));
+    const prominence = Math.min(1, (peakVal - arithMean) * 2.2);
+
+    const rawVec = [...bands, h2, h3, h4, centroid, rolloff, flatness, stability, prominence];
+    return {
+      vec: normalizeVec(rawVec),
+      peakFreq: Math.round(peakBin * binSize),
+      energy: arithMean * 255,
+      flatness
+    };
   }
 
+  // Проверка и запрос разрешений микрофона
   async function checkMicPermission() {
     try {
       if (navigator.permissions && navigator.permissions.query) {
-        const status = await navigator.permissions.query({ name: 'microphone' });
-        updatePermUI(status.state);
-        status.onchange = () => updatePermUI(status.state);
-      } else {
-        micBadgeEl.textContent = 'Микрофон: Готов к запросу';
+        const res = await navigator.permissions.query({ name: 'microphone' });
+        updatePermUI(res.state);
+        res.onchange = () => updatePermUI(res.state);
       }
-    } catch (e) {
-      micBadgeEl.textContent = 'Микрофон: Готов к запуску';
-    }
+    } catch (e) {}
   }
 
   function updatePermUI(permState) {
     if (permState === 'granted') {
       permMicState.textContent = 'Разрешён';
-      permMicState.className = 'perm-ok';
+      permMicState.className = 'ok';
+      micBadgeEl.textContent = 'Микрофон: Доступ разрешён';
       powerBtn.classList.remove('need-perm');
-      if (!state.running) micBadgeEl.textContent = 'Микрофон: Доступ разрешён';
     } else if (permState === 'denied') {
       permMicState.textContent = 'Заблокирован в браузере';
-      permMicState.className = 'perm-no';
+      permMicState.className = 'warn';
+      micBadgeEl.textContent = 'Микрофон: Заблокирован';
       powerBtn.classList.add('need-perm');
-      micBadgeEl.textContent = 'Микрофон: Заблокирован (нажмите замок в адресной строке)';
     } else {
       permMicState.textContent = 'Требуется запрос';
-      permMicState.className = 'perm-no';
+      permMicState.className = 'warn';
       micBadgeEl.textContent = 'Микрофон: Ожидает разрешения';
     }
   }
 
-  async function requestMicExplicit() {
+  async function requestMicAccess() {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          voiceIsolation: false
+        }
+      });
       stream.getTracks().forEach(t => t.stop());
       updatePermUI('granted');
       return true;
@@ -495,115 +626,58 @@
     }
   }
 
-  function initBatteryMonitor() {
-    if ('getBattery' in navigator) {
-      navigator.getBattery().then(bat => {
-        const badge = document.getElementById('batBadge');
-        const updateBat = () => {
-          const pct = Math.round(bat.level * 100);
-          badge.style.display = 'inline-block';
-          badge.textContent = `${pct}%`;
-          badge.style.color = pct <= 15 ? '#ff3b30' : '#ccc';
-        };
-        updateBat();
-        bat.addEventListener('levelchange', updateBat);
-      }).catch(() => {});
-    }
-  }
+  // Автоматическая 3.5-секундная калибровка эфира при каждом старте
+  function runAutoCalibration() {
+    return new Promise(resolve => {
+      state.calibrating = true;
+      let start = performance.now();
+      const duration = 3500;
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      let sum = 0;
+      let count = 0;
 
-  async function requestWakeLock() {
-    try {
-      if ('wakeLock' in navigator) {
-        wakeLock = await navigator.wakeLock.request('screen');
+      function step(now) {
+        if (!state.running) return;
+        const elapsed = now - start;
+        const left = Math.max(0, ((duration - elapsed) / 1000)).toFixed(1);
+        titleEl.textContent = 'Калибровка';
+        subtitleEl.textContent = `Анализ фона: ${left} с...`;
+        lockFillEl.style.width = `${Math.min(100, (elapsed / duration) * 100)}%`;
+
+        analyser.getByteFrequencyData(buf);
+        let frameAvg = 0;
+        for (let i = 4; i < 200; i++) frameAvg += buf[i];
+        sum += frameAvg / 196;
+        count++;
+
+        if (elapsed < duration) {
+          requestAnimationFrame(step);
+        } else {
+          state.noiseFloor = Math.max(12, Math.round(sum / Math.max(1, count)));
+          state.calibrating = false;
+          lockFillEl.style.width = '0%';
+          resolve();
+        }
       }
-    } catch (e) {}
-  }
-
-  function releaseWakeLock() {
-    if (wakeLock) {
-      wakeLock.release().catch(() => {});
-      wakeLock = null;
-    }
-  }
-
-  function playAlertTone() {
-    if (state.silent || !state.sound) return;
-    try {
-      const ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(920, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(1380, ctx.currentTime + 0.16);
-      osc.frequency.exponentialRampToValueAtTime(820, ctx.currentTime + 0.34);
-
-      gain.gain.setValueAtTime(0.35, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.38);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.4);
-    } catch (e) {}
-  }
-
-  function triggerVibration() {
-    if (state.vib && 'vibrate' in navigator) {
-      navigator.vibrate([300, 100, 300]);
-    }
-  }
-
-  // Запись 5-секундного фрагмента в журнал при подтверждённой тревоге
-  function recordAlertClip(labelText) {
-    if (!micStream || isRecordingClip || typeof MediaRecorder === 'undefined') return;
-    try {
-      isRecordingClip = true;
-      const chunks = [];
-      const rec = new MediaRecorder(micStream);
-      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-      rec.onstop = () => {
-        isRecordingClip = false;
-        const blob = new Blob(chunks, { type: 'audio/webm' });
-        const url = URL.createObjectURL(blob);
-        addLogEntry(labelText, url);
-      };
-      rec.start();
-      setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, 5000);
-    } catch (e) {
-      isRecordingClip = false;
-    }
-  }
-
-  function addLogEntry(labelText, audioUrl) {
-    if (logList.children.length === 1 && logList.children[0].textContent.includes('не зафиксировано')) {
-      logList.innerHTML = '';
-    }
-    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    const item = document.createElement('div');
-    item.className = 'log-item';
-    item.innerHTML = `<div><b>${timeStr}</b> — ${labelText}</div><button class="log-play">▶ Слушать</button>`;
-    item.querySelector('.log-play').addEventListener('click', () => {
-      const a = new Audio(audioUrl);
-      a.play();
+      requestAnimationFrame(step);
     });
-    logList.prepend(item);
   }
 
+  // Запуск мониторинга
   async function startMonitoring() {
     try {
       micStream = await navigator.mediaDevices.getUserMedia({
         audio: {
-          channelCount: 1,
           echoCancellation: false,
           noiseSuppression: false,
-          autoGainControl: false
+          autoGainControl: false,
+          voiceIsolation: false
         }
       });
-
       updatePermUI('granted');
+
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') await audioCtx.resume();
-
       audioCtx.onstatechange = () => {
         if (state.running && audioCtx && audioCtx.state === 'suspended') {
           audioCtx.resume().catch(() => {});
@@ -611,8 +685,6 @@
       };
 
       const source = audioCtx.createMediaStreamSource(micStream);
-
-      // Фильтр инфразвукового ветра (ниже 55 Гц)
       const hpFilter = audioCtx.createBiquadFilter();
       hpFilter.type = 'highpass';
       hpFilter.frequency.value = 55;
@@ -626,10 +698,15 @@
 
       state.running = true;
       powerBtn.textContent = 'СТОП';
-      micBadgeEl.textContent = 'Микрофон: Активен (4096 БПФ)';
-      await requestWakeLock();
+      if ('wakeLock' in navigator) {
+        navigator.wakeLock.request('screen').then(wl => wakeLock = wl).catch(() => {});
+      }
 
-      runAutoCalibration();
+      await runAutoCalibration();
+      if (!state.running) return;
+
+      setSafeUI('Чисто', 'Сканирование акустических портретов...');
+      micBadgeEl.textContent = `Активен • Порог сходства: ${Math.round(state.simThreshold * 100)}%`;
       analyzeLoop();
     } catch (err) {
       updatePermUI('denied');
@@ -650,350 +727,366 @@
       audioCtx.close().catch(() => {});
       audioCtx = null;
     }
-    releaseWakeLock();
-
-    trackedFreq = 0;
-    lockScore = 0;
-    updateLockBar(0);
+    if (wakeLock) {
+      wakeLock.release().catch(() => {});
+      wakeLock = null;
+    }
     body.classList.remove('safe', 'danger');
     powerBtn.textContent = 'СТАРТ';
     titleEl.textContent = 'Готов';
-    subtitleEl.textContent = 'Pure-Rotor Lock • Нажмите старт';
-    courseEl.style.display = 'none';
+    subtitleEl.textContent = 'Нажмите старт';
+    portraitBadgeEl.style.display = 'none';
+    lockFillEl.style.width = '0%';
   }
 
-  // Автоматическая калибровка фона 3.5 секунды при каждом старте
-  function runAutoCalibration() {
-    if (!state.running || !analyser) return;
-    state.calibrating = true;
-    lockScore = 0;
-    trackedFreq = 0;
-    updateLockBar(0);
-
-    body.classList.remove('safe', 'danger');
-    courseEl.style.display = 'none';
-
-    const arr = new Uint8Array(analyser.frequencyBinCount);
-    let samples = [];
-    const startTime = Date.now();
-    const duration = 3500;
-
-    const calTimer = setInterval(() => {
-      if (!state.running) {
-        clearInterval(calTimer);
-        return;
-      }
-      const elapsed = Date.now() - startTime;
-      const left = Math.max(0.1, (duration - elapsed) / 1000).toFixed(1);
-      titleEl.textContent = `Калибровка ${left}с`;
-      subtitleEl.textContent = 'Замер фонового шума и ветра...';
-
-      analyser.getByteFrequencyData(arr);
-      let sum = 0;
-      for (let i = 6; i < 280; i++) sum += arr[i];
-      samples.push(sum / 274);
-
-      if (elapsed >= duration) {
-        clearInterval(calTimer);
-        state.calibrating = false;
-        const avgNoise = samples.reduce((a, b) => a + b, 0) / Math.max(1, samples.length);
-        // Минимальный защитный пол (не ниже 20 ед.), чтобы тихий шорох не вызывал тревогу
-        state.noiseFloor = Math.max(20, Math.round(avgNoise + 6));
-        setStatusSafe('Мониторинг', 'Поиск гармоник винтов (65–3200 Гц)');
-      }
-    }, 100);
-  }
-
-  function updateLockBar(pct) {
-    const clamped = Math.min(100, Math.max(0, Math.round(pct)));
-    lockFill.style.width = `${clamped}%`;
-    lockPct.textContent = `${clamped}%`;
-  }
-
-  function setStatusSafe(title, sub) {
+  function setSafeUI(t, s) {
     body.classList.remove('danger');
     body.classList.add('safe');
-    titleEl.textContent = title;
-    subtitleEl.textContent = sub;
-    courseEl.style.display = 'none';
+    titleEl.textContent = t;
+    subtitleEl.textContent = s;
+    portraitBadgeEl.style.display = 'none';
   }
 
-  function classifyRotor(f0) {
-    if (f0 < 165) return 'Тяжёлый БПЛА / Крыло ДВС';
-    if (f0 < 360) return 'Квадрокоптер (Mavic / Autel)';
-    if (f0 < 520) return 'Электрокрыло / Крупный FPV';
-    return 'Высокооборотный FPV-дрон';
-  }
-
-  function setStatusDanger(f0, snr) {
-    // Автопробуждение экрана из OLED-режима
+  function triggerAlarm(portraitName, simPct, freqHz) {
+    // Автопробуждение из ночного OLED-режима
     if (body.classList.contains('sleep')) {
       body.classList.remove('sleep');
     }
-    const label = classifyRotor(f0);
     body.classList.remove('safe');
     body.classList.add('danger');
-    titleEl.textContent = 'ВНИМАНИЕ: БПЛА';
-    subtitleEl.textContent = label;
-    courseEl.style.display = 'inline-block';
-    courseEl.textContent = `Тон f₀: ${f0} Гц • Гармоники подтверждены (+${snr} дБ)`;
-    return label;
-  }
-
-  // Ядро анализа Pure-Rotor Lock
-  function analyzeLoop() {
-    if (!state.running || !analyser) return;
-    if (state.calibrating) {
-      rafId = requestAnimationFrame(analyzeLoop);
-      return;
-    }
-
-    const bufLen = analyser.frequencyBinCount;
-    const data = new Uint8Array(bufLen);
-    analyser.getByteFrequencyData(data);
-
-    const sr = audioCtx.sampleRate;
-    const binHz = sr / analyser.fftSize;
-
-    // 1. Поиск основного тона винта f0 (65 Гц — 1200 Гц)
-    const minBin = Math.floor(65 / binHz);
-    const maxBin = Math.floor(1200 / binHz);
-
-    let peakVal = 0;
-    let peakBin = minBin;
-    let bandSum = 0;
-
-    for (let i = minBin; i <= maxBin; i++) {
-      const v = data[i];
-      bandSum += v;
-      if (v > peakVal) {
-        peakVal = v;
-        peakBin = i;
-      }
-    }
-    const bandAvg = bandSum / (maxBin - minBin + 1);
-
-    // 2. Высокочастотный вето-канал (4200 — 11000 Гц: речь, шипящие, шелест)
-    const hiStart = Math.floor(4200 / binHz);
-    const hiEnd = Math.min(bufLen - 1, Math.floor(11000 / binHz));
-    let hiSum = 0;
-    for (let i = hiStart; i <= hiEnd; i++) hiSum += data[i];
-    const hiAvg = hiSum / Math.max(1, hiEnd - hiStart + 1);
-
-    // 3. Проверка импульсивности (речь/стук дают резкие скачки громкости)
-    const energyDelta = Math.abs(bandAvg - prevEnergy);
-    prevEnergy = bandAvg;
-    if (energyDelta > 14) {
-      modulationEvents = Math.min(20, modulationEvents + 3);
-    } else {
-      modulationEvents = Math.max(0, modulationEvents - 1);
-    }
-
-    // 4. Проверка кратных гармоник (2f0 и 3f0)
-    const f0 = peakBin * binHz;
-    const bin2f = Math.min(bufLen - 2, Math.round((f0 * 2) / binHz));
-    const bin3f = Math.min(bufLen - 2, Math.round((f0 * 3) / binHz));
-
-    const h2Val = Math.max(data[bin2f - 1], data[bin2f], data[bin2f + 1]);
-    const h3Val = Math.max(data[bin3f - 1], data[bin3f], data[bin3f + 1]);
-
-    // Локальный фон вокруг 2f0
-    const localNoise2f = (data[Math.max(1, bin2f - 6)] + data[Math.min(bufLen - 1, bin2f + 6)]) / 2;
-
-    const sensOffset = (100 - state.sensitivity) * 1.1;
-    const minPeakThreshold = state.noiseFloor + sensOffset;
-
-    const hasStrongFundamental = peakVal > minPeakThreshold && (peakVal - bandAvg) > 22;
-    const hasHarmonicComb = (h2Val > localNoise2f + 14 * state.harmonicBoost) && (h3Val > bandAvg + 8);
-    const isSpeechOrNoise = (hiAvg * state.noiseVetoWeight > bandAvg * 0.88) || (modulationEvents > 8);
-
-    // 5. Трекер удержания стабильной частоты (Pitch Lock >= 1.4 сек)
-    if (hasStrongFundamental && hasHarmonicComb && !isSpeechOrNoise) {
-      if (trackedFreq === 0 || Math.abs(f0 - trackedFreq) <= 11) {
-        // Плавное сопровождение частоты (учёт эффекта Доплера при подлёте)
-        trackedFreq = trackedFreq === 0 ? f0 : (trackedFreq * 0.8 + f0 * 0.2);
-        lockScore = Math.min(100, lockScore + 2.3); // ~44 кадра (~1.45 сек) до 100%
-        lockLabel.textContent = `Анализ тона: ~${Math.round(trackedFreq)} Гц`;
-      } else {
-        // Резкий скачок частоты (характерно для речи/музыки) — сброс захвата
-        trackedFreq = f0;
-        lockScore = Math.max(0, lockScore - 25);
-      }
-    } else {
-      // Быстрый спад при пропадании гармоник или появлении речи/ветра
-      lockScore = Math.max(0, lockScore - (isSpeechOrNoise ? 12 : 4));
-      if (lockScore === 0) {
-        trackedFreq = 0;
-        lockLabel.textContent = isSpeechOrNoise ? 'Фильтр: речь / помеха отсечены' : 'Захват тона винта';
-      }
-    }
-
-    updateLockBar(lockScore);
-
-    // Обновление опыта ИИ
-    if (Math.random() < 0.02) {
-      state.cycles++;
-      aiExpState.textContent = state.cycles.toLocaleString('ru-RU');
-      localStorage.setItem('ddm94_cycles', state.cycles);
-    }
+    titleEl.textContent = 'ОБНАРУЖЕНИЕ';
+    subtitleEl.textContent = portraitName;
+    portraitBadgeEl.style.display = 'inline-block';
+    portraitBadgeEl.textContent = `Сходство портрета: ${simPct}% • ~${freqHz} Гц`;
 
     const now = Date.now();
-    if (lockScore >= 100) {
-      const snr = Math.max(1, Math.round((peakVal - state.noiseFloor) / 2.2));
-      const label = setStatusDanger(Math.round(trackedFreq), snr);
-
-      if (now - alarmCooldown > 3500) {
-        alarmCooldown = now;
-        playAlertTone();
-        triggerVibration();
-        recordAlertClip(`${label} (${Math.round(trackedFreq)} Гц)`);
+    if (now - lastAlarmTime > 3000) {
+      lastAlarmTime = now;
+      if (state.vib && 'vibrate' in navigator) {
+        navigator.vibrate([300, 120, 300, 120, 400]);
       }
-    } else if (lockScore < 35 && body.classList.contains('danger')) {
-      setStatusSafe('Чисто', 'Цель потеряна • Эфир в норме');
+      if (!state.silent && audioCtx) {
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1320, audioCtx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.46);
+        } catch (e) {}
+      }
+      recordAlarmClip(portraitName, simPct);
+    }
+  }
+
+  // Запись 5-секундного фрагмента тревоги в журнал
+  function recordAlarmClip(label, simPct) {
+    if (isRecordingClip || !micStream || typeof MediaRecorder === 'undefined') return;
+    try {
+      isRecordingClip = true;
+      const chunks = [];
+      mediaRecorder = new MediaRecorder(micStream);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        isRecordingClip = false;
+        const blob = new Blob(chunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        addLogEntry(label, simPct, url);
+      };
+      mediaRecorder.start();
+      setTimeout(() => {
+        if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      }, 5000);
+    } catch (e) {
+      isRecordingClip = false;
+    }
+  }
+
+  function addLogEntry(label, simPct, audioUrl) {
+    const list = document.getElementById('logList');
+    if (list.children.length === 1 && list.children[0].textContent.includes('Записей пока нет')) {
+      list.innerHTML = '';
+    }
+    const timeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const item = document.createElement('div');
+    item.className = 'log-item';
+    item.innerHTML = `<div><b>${timeStr}</b> — ${label} (${simPct}%)</div><button class="play-btn">▶ Слушать</button>`;
+    item.querySelector('.play-btn').addEventListener('click', () => {
+      new Audio(audioUrl).play().catch(() => {});
+    });
+    list.prepend(item);
+  }
+
+  // Главный цикл анализа и сравнения 24D-портретов (удержание 2.6 сек)
+  function analyzeLoop() {
+    if (!state.running || !analyser) return;
+
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(freqData);
+
+    const portrait = extractAcousticPortrait(freqData, audioCtx.sampleRate, analyser.fftSize);
+    const now = performance.now();
+
+    if (portrait && portrait.energy > state.noiseFloor + 8) {
+      // Ищем максимальное косинусное сходство среди эталонов БПЛА
+      let bestDroneSim = 0;
+      let bestDroneName = '';
+      for (const p of dronePortraits) {
+        const sim = cosineSimilarity(portrait.vec, p.vec);
+        if (sim > bestDroneSim) {
+          bestDroneSim = sim;
+          bestDroneName = p.name;
+        }
+      }
+
+      // Ищем максимальное сходство среди эталонов фоновых помех
+      let bestNoiseSim = 0;
+      for (const n of noisePortraits) {
+        const sim = cosineSimilarity(portrait.vec, n.vec);
+        if (sim > bestNoiseSim) bestNoiseSim = sim;
+      }
+
+      // Условие совпадения: сходство с дроном >= порога И выше, чем с помехами
+      const isDroneMatch = bestDroneSim >= state.simThreshold && bestDroneSim > (bestNoiseSim + 0.04);
+
+      if (isDroneMatch) {
+        if (lockStartTime === 0) {
+          lockStartTime = now;
+          lockedClassName = bestDroneName;
+        }
+        const heldSec = (now - lockStartTime) / 1000;
+        const pct = Math.min(100, (heldSec / LOCK_SECONDS) * 100);
+        lockFillEl.style.width = `${pct}%`;
+        lockFillEl.style.backgroundColor = heldSec >= LOCK_SECONDS ? '#ff3b30' : '#ff9f0a';
+
+        if (heldSec >= LOCK_SECONDS) {
+          triggerAlarm(bestDroneName, Math.round(bestDroneSim * 100), portrait.peakFreq);
+        } else {
+          subtitleEl.textContent = `Захват портрета (${heldSec.toFixed(1)} / ${LOCK_SECONDS} с)...`;
+        }
+      } else {
+        // Сброс таймера захвата при потере портрета или совпадении с помехой
+        lockStartTime = 0;
+        lockFillEl.style.width = '0%';
+        if (state.autoLearn && bestNoiseSim > 0.85) {
+          state.noiseFloor = state.noiseFloor * 0.995 + portrait.energy * 0.005;
+        }
+        if (body.classList.contains('danger')) {
+          setSafeUI('Чисто', 'Сканирование акустических портретов...');
+        }
+      }
+    } else {
+      lockStartTime = 0;
+      lockFillEl.style.width = '0%';
+      if (body.classList.contains('danger')) {
+        setSafeUI('Чисто', 'Сканирование акустических портретов...');
+      }
     }
 
     rafId = requestAnimationFrame(analyzeLoop);
   }
 
-  // Обучение ИИ на локальных аудиофайлах пользователя
-  const fileInput = document.getElementById('audioFileInput');
-  document.getElementById('trainDroneBtn').addEventListener('click', () => {
-    trainMode = 'drone';
-    fileInput.click();
-  });
-  document.getElementById('trainNoiseBtn').addEventListener('click', () => {
-    trainMode = 'noise';
-    fileInput.click();
-  });
+  // Извлечение 24D-портрета из загруженного аудиофайла (OfflineAudioContext)
+  async function extractPortraitFromAudioBuffer(audioBuffer) {
+    const offlineCtx = new OfflineAudioContext(1, Math.min(audioBuffer.length, audioBuffer.sampleRate * 4), audioBuffer.sampleRate);
+    const src = offlineCtx.createBufferSource();
+    src.buffer = audioBuffer;
+    const an = offlineCtx.createAnalyser();
+    an.fftSize = 4096;
+    src.connect(an);
+    an.connect(offlineCtx.destination);
+    src.start(0);
+    await offlineCtx.startRendering();
 
-  fileInput.addEventListener('change', async e => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
+    const freqData = new Uint8Array(an.frequencyBinCount);
+    an.getByteFrequencyData(freqData);
+    return extractAcousticPortrait(freqData, audioBuffer.sampleRate, 4096);
+  }
 
-    trainMsg.style.color = '#ff9f0a';
-    trainMsg.textContent = `Анализ файлов (${files.length} шт.)...`;
+  // Обработка пакетной загрузки локальных файлов дронов или помех
+  async function handleFilesTraining(files, isDrone) {
+    if (!files || files.length === 0) return;
+    trainStatus.style.color = '#ff9f0a';
+    trainStatus.textContent = `Обработка файлов: 0 из ${files.length}...`;
 
-    try {
-      const offCtx = new (window.AudioContext || window.webkitAudioContext)();
-      let processed = 0;
+    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let added = 0;
 
-      for (const file of files) {
-        const buf = await file.arrayBuffer();
-        const audioBuf = await offCtx.decodeAudioData(buf);
-        const ch = audioBuf.getChannelData(0);
-        // Оценка энергии сигнала для корректировки весов
-        let rms = 0;
-        const step = Math.max(1, Math.floor(ch.length / 8000));
-        for (let i = 0; i < ch.length; i += step) rms += ch[i] * ch[i];
-        rms = Math.sqrt(rms / (ch.length / step));
-
-        if (trainMode === 'drone' && rms > 0.005) {
-          state.harmonicBoost = Math.max(0.75, state.harmonicBoost * 0.96);
-        } else if (trainMode === 'noise') {
-          state.noiseVetoWeight = Math.min(1.45, state.noiseVetoWeight * 1.04);
+    for (let i = 0; i < files.length; i++) {
+      try {
+        const arrayBuf = await files[i].arrayBuffer();
+        const audioBuf = await decodeCtx.decodeAudioData(arrayBuf);
+        const portrait = await extractPortraitFromAudioBuffer(audioBuf);
+        if (portrait) {
+          const cleanName = files[i].name.replace(/\.[^/.]+$/, '').slice(0, 28);
+          if (isDrone) {
+            dronePortraits.push({ name: `БПЛА: ${cleanName}`, vec: portrait.vec });
+          } else {
+            noisePortraits.push({ name: `Шум: ${cleanName}`, vec: portrait.vec });
+          }
+          added++;
         }
-        processed++;
-        state.cycles += 25;
-      }
-
-      await offCtx.close();
-      localStorage.setItem('ddm94_hboost', state.harmonicBoost.toFixed(3));
-      localStorage.setItem('ddm94_nveto', state.noiseVetoWeight.toFixed(3));
-      localStorage.setItem('ddm94_cycles', state.cycles);
-      aiExpState.textContent = state.cycles.toLocaleString('ru-RU');
-
-      trainMsg.style.color = '#34c759';
-      trainMsg.textContent = `Обучено на ${processed} файл(ах). Веса обновлены!`;
-    } catch (err) {
-      trainMsg.style.color = '#ff3b30';
-      trainMsg.textContent = 'Не удалось декодировать один из файлов';
+      } catch (e) {}
+      trainStatus.textContent = `Обработка файлов: ${i + 1} из ${files.length}...`;
     }
-    fileInput.value = '';
+
+    decodeCtx.close().catch(() => {});
+    savePortraits();
+    trainStatus.style.color = '#34c759';
+    trainStatus.textContent = `Готово! Добавлено 24D-портретов: ${added}`;
+  }
+
+  // Онлайн-синхронизация с открытыми репозиториями DroneAudioDataset и ESC-50
+  document.getElementById('cloudTrainBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('cloudTrainBtn');
+    btn.disabled = true;
+    trainStatus.style.color = '#ff9f0a';
+    trainStatus.textContent = 'Подключение к DroneAudioDataset и ESC-50...';
+
+    const sources = [
+      { url: 'https://raw.githubusercontent.com/saraalemadi/DroneAudioDataset/master/Binary_Drone_Audio/yes_drone/B_S2_D1_067-bebop_000_.wav', name: 'Bebop Drone (Dataset)', isDrone: true },
+      { url: 'https://raw.githubusercontent.com/saraalemadi/DroneAudioDataset/master/Binary_Drone_Audio/yes_drone/B_S2_D1_068-bebop_001_.wav', name: 'Membo Drone (Dataset)', isDrone: true },
+      { url: 'https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/1-137-A-32.wav', name: 'Ветер (ESC-50)', isDrone: false },
+      { url: 'https://raw.githubusercontent.com/karolpiczak/ESC-50/master/audio/1-100032-A-0.wav', name: 'Лай / Шум (ESC-50)', isDrone: false }
+    ];
+
+    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let loadedCount = 0;
+
+    for (const item of sources) {
+      try {
+        const resp = await fetch(item.url);
+        if (!resp.ok) continue;
+        const arrBuf = await resp.arrayBuffer();
+        const audioBuf = await decodeCtx.decodeAudioData(arrBuf);
+        const portrait = await extractPortraitFromAudioBuffer(audioBuf);
+        if (portrait) {
+          if (item.isDrone) dronePortraits.push({ name: item.name, vec: portrait.vec });
+          else noisePortraits.push({ name: item.name, vec: portrait.vec });
+          loadedCount++;
+        }
+      } catch (e) {}
+    }
+
+    decodeCtx.close().catch(() => {});
+    savePortraits();
+    btn.disabled = false;
+
+    if (loadedCount > 0) {
+      trainStatus.style.color = '#34c759';
+      trainStatus.textContent = `Синхронизировано! Извлечено эталонов из сети: ${loadedCount}`;
+    } else {
+      trainStatus.style.color = '#ff9f0a';
+      trainStatus.textContent = 'Нет сети или CORS-ограничение. Используйте загрузку файлов с телефона.';
+    }
   });
 
-  // Обработчики кнопок
+  // События интерфейса
   powerBtn.addEventListener('click', () => {
     if (state.running) stopMonitoring();
     else startMonitoring();
   });
 
-  document.getElementById('reqPermBtn').addEventListener('click', requestMicExplicit);
+  document.getElementById('reqPermBtn').addEventListener('click', requestMicAccess);
   document.getElementById('openSheet').addEventListener('click', () => sheet.style.display = 'block');
   document.getElementById('closeSheet').addEventListener('click', () => sheet.style.display = 'none');
 
-  document.getElementById('recalBtn').addEventListener('click', () => {
-    sheet.style.display = 'none';
-    if (state.running) runAutoCalibration();
-    else startMonitoring();
+  document.getElementById('loadDroneFilesBtn').addEventListener('click', () => document.getElementById('droneFileInput').click());
+  document.getElementById('loadNoiseFilesBtn').addEventListener('click', () => document.getElementById('noiseFileInput').click());
+  document.getElementById('droneFileInput').addEventListener('change', e => handleFilesTraining(e.target.files, true));
+  document.getElementById('noiseFileInput').addEventListener('change', e => handleFilesTraining(e.target.files, false));
+
+  document.getElementById('resetDbBtn').addEventListener('click', () => {
+    dronePortraits = JSON.parse(JSON.stringify(DEFAULT_DRONE_PORTRAITS));
+    noisePortraits = JSON.parse(JSON.stringify(DEFAULT_NOISE_PORTRAITS));
+    savePortraits();
+    trainStatus.style.color = '#34c759';
+    trainStatus.textContent = 'Библиотека портретов сброшена до заводских эталонов';
   });
 
-  document.querySelectorAll('#sensSeg .seg-btn').forEach(btn => {
+  document.querySelectorAll('#simSeg .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#sensSeg .seg-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#simSeg .seg-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      state.sensitivity = Number(btn.dataset.val);
-      localStorage.setItem('ddm94_sens', state.sensitivity);
+      state.simThreshold = Number(btn.dataset.val);
+      localStorage.setItem('ddm_sim_thresh', state.simThreshold);
     });
+  });
+
+  document.getElementById('autoLearnToggle').addEventListener('change', e => {
+    state.autoLearn = e.target.checked;
+    localStorage.setItem('ddm_autolearn', state.autoLearn);
   });
 
   document.getElementById('silentToggle').addEventListener('change', e => {
     state.silent = e.target.checked;
-    localStorage.setItem('ddm94_silent', state.silent);
-    document.getElementById('soundRow').classList.toggle('disabled', state.silent);
-  });
-
-  document.getElementById('soundToggle').addEventListener('change', e => {
-    state.sound = e.target.checked;
-    localStorage.setItem('ddm94_sound', state.sound);
+    localStorage.setItem('ddm_silent', state.silent);
   });
 
   document.getElementById('vibToggle').addEventListener('change', e => {
     state.vib = e.target.checked;
-    localStorage.setItem('ddm94_vib', state.vib);
+    localStorage.setItem('ddm_vib', state.vib);
   });
 
   document.getElementById('cbToggle').addEventListener('change', e => {
     state.cb = e.target.checked;
     body.classList.toggle('cb', state.cb);
-    localStorage.setItem('ddm94_cb', state.cb);
+    localStorage.setItem('ddm_cb', state.cb);
   });
 
-  document.getElementById('testAlertBtn').addEventListener('click', () => {
-    sheet.style.display = 'none';
-    updateLockBar(100);
-    setStatusDanger(285, 19);
-    playAlertTone();
-    triggerVibration();
-    setTimeout(() => {
-      updateLockBar(0);
-      if (state.running) setStatusSafe('Мониторинг', 'Поиск гармоник винтов (65–3200 Гц)');
-      else {
-        body.classList.remove('danger', 'safe');
-        titleEl.textContent = 'Готов';
-        subtitleEl.textContent = 'Pure-Rotor Lock • Нажмите старт';
-        courseEl.style.display = 'none';
-      }
-    }, 2500);
-  });
-
-  document.getElementById('clearLogsBtn').addEventListener('click', () => {
-    logList.innerHTML = '<div style="font-size:13px; color:#666;">Срабатываний пока не зафиксировано</div>';
-  });
-
-  // Ночной OLED-режим
+  // Ночной OLED-экран со слайдером выхода
   document.getElementById('sleepBtn').addEventListener('click', () => body.classList.add('sleep'));
-  sleepCurtain.addEventListener('touchstart', e => {
-    touchStartY = e.touches[0].clientY;
-    const now = Date.now();
-    if (now - lastTapTime < 350) body.classList.remove('sleep');
-    lastTapTime = now;
-  }, { passive: true });
-  sleepCurtain.addEventListener('touchend', e => {
-    if (touchStartY - e.changedTouches[0].clientY > 70) body.classList.remove('sleep');
-  }, { passive: true });
-  sleepCurtain.addEventListener('dblclick', () => body.classList.remove('sleep'));
+  const slideTrack = document.getElementById('slideTrack');
+  const slideThumb = document.getElementById('slideThumb');
+  let dragging = false;
+  let startX = 0;
 
-  initUI();
+  slideThumb.addEventListener('touchstart', e => {
+    dragging = true;
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+
+  slideTrack.addEventListener('touchmove', e => {
+    if (!dragging) return;
+    const dx = Math.max(0, Math.min(192, e.touches[0].clientX - startX));
+    slideThumb.style.transform = `translateX(${dx}px)`;
+    if (dx >= 180) {
+      dragging = false;
+      slideThumb.style.transform = 'translateX(0px)';
+      body.classList.remove('sleep');
+    }
+  }, { passive: true });
+
+  slideTrack.addEventListener('touchend', () => {
+    dragging = false;
+    slideThumb.style.transform = 'translateX(0px)';
+  });
+
+  // Индикатор батареи
+  if ('getBattery' in navigator) {
+    navigator.getBattery().then(bat => {
+      const upd = () => document.getElementById('batPill').textContent = `АКБ ${Math.round(bat.level * 100)}%`;
+      upd();
+      bat.addEventListener('levelchange', upd);
+    }).catch(() => {});
+  }
+
+  // Инициализация UI
+  if (state.cb) body.classList.add('cb');
+  document.getElementById('cbToggle').checked = state.cb;
+  document.getElementById('autoLearnToggle').checked = state.autoLearn;
+  document.getElementById('silentToggle').checked = state.silent;
+  document.getElementById('vibToggle').checked = state.vib;
+  document.querySelectorAll('#simSeg .seg-btn').forEach(b => {
+    b.classList.toggle('active', Number(b.dataset.val) === state.simThreshold);
+  });
+  savePortraits();
+  checkMicPermission();
 })();
 </script>
 </body>
