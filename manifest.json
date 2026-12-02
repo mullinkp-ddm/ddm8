@@ -1,0 +1,19 @@
+{
+  "name": "ДДМ-8 — Дрон Детектор Муллина",
+  "short_name": "ДДМ-8",
+  "description": "Акустический детектор БПЛА (FPV, Mavic, Баба-Яга, крылья) с адаптивным ИИ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
