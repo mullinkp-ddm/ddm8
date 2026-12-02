@@ -1,5 +1,10 @@
-const CACHE_NAME = 'ddm8-v9.7';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'ddm10-v10.0';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -18,6 +23,9 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.url.includes('raw.githubusercontent.com')) {
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
