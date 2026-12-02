@@ -1,12 +1,12 @@
 {
   "name": "ДДМ — Дрон Детектор Муллина",
   "short_name": "ДДМ",
-  "description": "Автономный акустический детектор беспилотников",
+  "description": "Акустический детектор БПЛА по спектральным портретам (версия 9.7)",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0d0f",
-  "theme_color": "#0d0d0f",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
   "icons": [
     {
       "src": "icon.svg",

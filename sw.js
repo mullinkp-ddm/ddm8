@@ -1,5 +1,10 @@
-const CACHE_NAME = 'ddm8-v9.7';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'ddm-v9.7-jobs';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -18,6 +23,10 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.url.includes('raw.githubusercontent.com') || event.request.url.includes('github.com')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
