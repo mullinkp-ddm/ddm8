@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ddm10-v10.0';
+const CACHE_NAME = 'ddm-v11.0';
 const ASSETS = [
   './',
   './index.html',
@@ -23,9 +23,6 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.url.includes('raw.githubusercontent.com')) {
-    return;
-  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
